@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VifHub — Hub Quotidien</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #4f46e5;
+      --accent: #10b981;
+    }
+    body.dark {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #243049;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+    .badge {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff; display: grid; place-items: center; font-size: 16px;
+    }
+    button, input, select, textarea {
+      font: inherit;
+      color: var(--text);
+    }
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,.45);
+      display: none; z-index: 40;
+    }
+    .drawer-backdrop.open { display: block; }
+    .drawer {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 280px;
+      background: var(--surface); border-right: 1px solid var(--border);
+      padding: 18px; z-index: 50; transform: translateX(-100%);
+      transition: transform .2s ease; display: flex; flex-direction: column; gap: 10px;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer a, .drawer button {
+      text-align: left; width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid transparent; background: transparent; cursor: pointer;
+    }
+    .drawer button:hover { background: var(--bg); }
+    main { max-width: 960px; margin: 0 auto; padding: 16px; }
+    .page { display: none; flex-direction: column; gap: 14px; }
+    .page.active { display: flex; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px;
+    }
+    .card h3 { margin: 0 0 10px; font-size: 15px; }
+    .shortcuts { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); text-decoration: none; font-size: 13px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg);
+    }
+    .btn {
+      background: var(--primary); color: #fff; border: none;
+      border-radius: 10px; padding: 10px 14px; cursor: pointer; font-weight: 600;
+    }
+    .btn.secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+    .muted { color: var(--muted); font-size: 13px; }
+    .list-item {
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; gap: 10px; font-size: 14px;
+    }
+    .list-item:last-child { border-bottom: none; }
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      background: var(--surface); border-top: 1px solid var(--border);
+      padding: 6px 8px;
+    }
+    .nav-btn {
+      border: none; background: transparent; padding: 8px 4px;
+      border-radius: 10px; cursor: pointer; color: var(--muted); font-size: 12px;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    .nav-btn.active { color: var(--primary); font-weight: 700; background: var(--bg); }
+    .steps-big { font-size: 32px; font-weight: 800; color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <button class="icon-btn" id="menuBtn" aria-label="Menu">☰</button>
+      <div class="badge">⚡</div>
+      <span>VifHub</span>
+    </div>
+    <button class="icon-btn" id="themeBtn">🌙</button>
+  </header>
+
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="drawer">
+    <strong>Navigation VifHub</strong>
+    <button data-page="home">🏠 Accueil</button>
+    <button data-page="news">📰 Actualités & Scores</button>
+    <button data-page="search">🔎 Recherches</button>
+    <button data-page="tunnel">🧰 Tunnel (QR, Notes, Pas)</button>
+    <button data-page="settings">⚙️ Paramètres & Supabase</button>
+  </aside>
+
+  <main>
+    <section class="page active" id="page-home">
+      <div class="grid">
+        <div class="card">
+          <h3>⚡ Raccourcis rapides</h3>
+          <div class="shortcuts">
+            <a class="chip" href="https://claude.ai" target="_blank" rel="noopener">Claude</a>
+            <a class="chip" href="https://www.canva.com" target="_blank" rel="noopener">Canva</a>
+            <a class="chip" href="https://www.tiktok.com" target="_blank" rel="noopener">TikTok</a>
+            <a class="chip" href="https://www.instagram.com" target="_blank" rel="noopener">Instagram</a>
+            <a class="chip" href="https://www.pinterest.com" target="_blank" rel="noopener">Pinterest</a>
+            <a class="chip" href="https://www.youtube.com" target="_blank" rel="noopener">YouTube</a>
+            <a class="chip" href="https://chatgpt.com" target="_blank" rel="noopener">ChatGPT</a>
+            <a class="chip" href="https://gemini.google.com" target="_blank" rel="noopener">Gemini</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>💱 Convertisseur rapide (XOF)</h3>
+          <div class="row">
+            <input type="number" id="fxAmount" value="10" min="0" step="any" />
+            <select id="fxFrom">
+              <option value="EUR">EUR</option>
+              <option value="USD">USD</option>
+              <option value="GBP">GBP</option>
+              <option value="NGN">NGN</option>
+              <option value="GHS">GHS</option>
+            </select>
+          </div>
+          <p id="fxResult" class="muted" style="margin-top:10px;font-size:15px;font-weight:600;"></p>
+        </div>
+
+        <div class="card">
+          <h3>👟 Compteur de pas</h3>
+          <div class="steps-big" id="stepsValue">0</div>
+          <div class="muted" id="stepsGoalText">Objectif : 6 000 pas</div>
+          <div class="row">
+            <button class="btn" id="add100Btn">+100 pas</button>
+            <button class="btn secondary" id="resetStepsBtn">Réinitialiser</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h3>⚽ Scores du jour</h3>
+          <div class="list-item"><span>Togo</span><strong>2 - 1</strong><span>Bénin</span></div>
+          <div class="list-item"><span>Sénégal</span><strong>1 - 0</strong><span>Maroc</span></div>
+          <div class="list-item"><span>France</span><strong>3 - 1</strong><span>Espagne</span></div>
+        </div>
+        <div class="card">
+          <h3>📰 À la une</h3>
+          <div class="list-item"><span>IA & création : nouveaux workflows mobiles</span><span class="muted">Tech</span></div>
+          <div class="list-item"><span>Cours de l'or et devises en Afrique de l'Ouest</span><span class="muted">Éco</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="page-news">
+      <div class="card">
+        <h3>📰 Actualités & Scores complets</h3>
+        <div class="list-item"><span>Coupe du monde & qualifications : résumés</span><span class="muted">Sport</span></div>
+        <div class="list-item"><span>PWA & Supabase : synchroniser ses favoris</span><span class="muted">Dev</span></div>
+        <div class="list-item"><span>Commerce mobile & paiements instantanés</span><span class="muted">Business</span></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-search">
+      <div class="card">
+        <h3>🔎 Recherche multi-moteurs</h3>
+        <form id="searchForm" class="row">
+          <input type="text" id="searchQuery" placeholder="Rechercher sur Google, YouTube ou Claude..." required />
+          <select id="searchEngine" style="max-width:160px;">
+            <option value="google">Google</option>
+            <option value="youtube">YouTube</option>
+            <option value="perplexity">Perplexity</option>
+          </select>
+          <button class="btn" type="submit">Chercher</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="page" id="page-tunnel">
+      <div class="card">
+        <h3>📝 Bloc-notes rapide</h3>
+        <textarea id="noteInput" rows="3" placeholder="Écrire une note rapide..."></textarea>
+        <div class="row">
+          <button class="btn" id="saveNoteBtn">Enregistrer</button>
+        </div>
+        <div id="notesList" style="margin-top:10px;"></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-settings">
+      <div class="card">
+        <h3>⚙️ Paramètres & Supabase</h3>
+        <label class="muted">Supabase Project URL</label>
+        <input type="text" id="sbUrl" placeholder="https://xxxx.supabase.co" />
+        <label class="muted" style="display:block;margin-top:8px;">Supabase anon public key</label>
+        <input type="text" id="sbKey" placeholder="eyJ..." />
+        <div class="row">
+          <button class="btn" id="saveSbBtn">Sauvegarder la config</button>
+        </div>
+        <p class="muted" id="sbStatus" style="margin-top:8px;"></p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-page="home">🏠<span>Accueil</span></button>
+    <button class="nav-btn" data-page="news">📰<span>Actualités</span></button>
+    <button class="nav-btn" data-page="search">🔎<span>Recherches</span></button>
+    <button class="nav-btn" data-page="tunnel">🧰<span>Tunnel</span></button>
+  </nav>
+
+  <script>
+    const rates = { EUR: 655.957, USD: 605, GBP: 765, NGN: 0.39, GHS: 40 };
+    const drawer = document.getElementById('drawer');
+    const backdrop = document.getElementById('drawerBackdrop');
+
+    function setPage(page) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      const target = document.getElementById('page-' + page);
+      if (target) target.classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+      drawer.classList.remove('open');
+      backdrop.classList.remove('open');
+    }
+
+    document.getElementById('menuBtn').addEventListener('click', () => {
+      drawer.classList.add('open');
+      backdrop.classList.add('open');
+    });
+    backdrop.addEventListener('click', () => {
+      drawer.classList.remove('open');
+      backdrop.classList.remove('open');
+    });
+    document.querySelectorAll('[data-page]').forEach(el => {
+      el.addEventListener('click', () => setPage(el.dataset.page));
+    });
+
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      localStorage.setItem('vifhub_dark', document.body.classList.contains('dark') ? '1' : '0');
+    });
+    if (localStorage.getItem('vifhub_dark') === '1') document.body.classList.add('dark');
+
+    function updateFx() {
+      const amt = parseFloat(document.getElementById('fxAmount').value) || 0;
+      const from = document.getElementById('fxFrom').value;
+      const res = Math.round(amt * (rates[from] || 1));
+      document.getElementById('fxResult').textContent = `${amt} ${from} ≈ ${res.toLocaleString('fr-FR')} XOF`;
+    }
+    document.getElementById('fxAmount').addEventListener('input', updateFx);
+    document.getElementById('fxFrom').addEventListener('change', updateFx);
+    updateFx();
+
+    let steps = parseInt(localStorage.getItem('vifhub_steps') || '0', 10);
+    const stepsEl = document.getElementById('stepsValue');
+    function renderSteps() { stepsEl.textContent = steps.toLocaleString('fr-FR'); }
+    renderSteps();
+    document.getElementById('add100Btn').addEventListener('click', () => {
+      steps += 100;
+      localStorage.setItem('vifhub_steps', String(steps));
+      renderSteps();
+    });
+    document.getElementById('resetStepsBtn').addEventListener('click', () => {
+      steps = 0;
+      localStorage.setItem('vifhub_steps', '0');
+      renderSteps();
+    });
+
+    document.getElementById('searchForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = encodeURIComponent(document.getElementById('searchQuery').value.trim());
+      const engine = document.getElementById('searchEngine').value;
+      const urls = {
+        google: `https://www.google.com/search?q=${q}`,
+        youtube: `https://www.youtube.com/results?search_query=${q}`,
+        perplexity: `https://www.perplexity.ai/search?q=${q}`
+      };
+      if (q) window.open(urls[engine], '_blank', 'noopener');
+    });
+
+    const notesKey = 'vifhub_notes';
+    function renderNotes() {
+      const notes = JSON.parse(localStorage.getItem(notesKey) || '[]');
+      document.getElementById('notesList').innerHTML = notes
+        .map(n => `<div class="list-item"><span>${n.replace(/</g, '&lt;')}</span></div>`)
+        .join('');
+    }
+    renderNotes();
+    document.getElementById('saveNoteBtn').addEventListener('click', () => {
+      const val = document.getElementById('noteInput').value.trim();
+      if (!val) return;
+      const notes = JSON.parse(localStorage.getItem(notesKey) || '[]');
+      notes.unshift(val);
+      localStorage.setItem(notesKey, JSON.stringify(notes.slice(0, 20)));
+      document.getElementById('noteInput').value = '';
+      renderNotes();
+    });
+
+    const sbUrl = document.getElementById('sbUrl');
+    const sbKey = document.getElementById('sbKey');
+    sbUrl.value = localStorage.getItem('vifhub_sb_url') || '';
+    sbKey.value = localStorage.getItem('vifhub_sb_key') || '';
+    document.getElementById('saveSbBtn').addEventListener('click', () => {
+      localStorage.setItem('vifhub_sb_url', sbUrl.value.trim());
+      localStorage.setItem('vifhub_sb_key', sbKey.value.trim());
+      document.getElementById('sbStatus').textContent = 'Configuration Supabase enregistrée localement.';
+    });
+  </script>
+</body>
+</html>
